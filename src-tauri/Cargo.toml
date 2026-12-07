@@ -21,10 +21,13 @@ tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies]
+png = "0.18"
+serde = { version = "1", features = ["derive"] }
 windows-sys = { version = "0.59", features = [
   "Win32_Graphics_Gdi",
   "Win32_Storage_Xps",
   "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
   "Win32_System_Ole",
   "Win32_UI_Controls_Dialogs",
   "Win32_UI_WindowsAndMessaging",

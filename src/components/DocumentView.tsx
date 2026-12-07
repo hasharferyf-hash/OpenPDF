@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ConfirmDialog, MessageDialog, PasswordDialog, ProgressDialog, PropertiesDialog } from "./Dialogs";
+import { ConfirmDialog, MessageDialog, PasswordDialog, PrintPreviewDialog, ProgressDialog, PropertiesDialog } from "./Dialogs";
 import { EditorBar } from "./EditorBar";
 import { FindBar } from "./FindBar";
 import { Icon } from "./Icon";
@@ -16,7 +16,7 @@ import {
   type OpenedFile,
 } from "../services/files/platform";
 import { printDocument } from "../services/pdf/print";
-import { printWithWindows } from "../services/pdf/nativePrint";
+import { printWithWindows, type NativePrintSelection, type PreviewDecision } from "../services/pdf/nativePrint";
 import type { FileOperations } from "../services/files/operations";
 import { OpenCancelled, PasswordCancelled, ViewerController } from "../services/pdf/viewerController";
 import type { DocumentHandle, DocumentStatus } from "../services/tabs";
@@ -45,6 +45,7 @@ type Modal =
   | { kind: "confirm"; resolve(discard: boolean): void }
   | { kind: "print"; done: number; abort: AbortController }
   | { kind: "nativePrint"; abort: AbortController }
+  | { kind: "printPreview"; selection: NativePrintSelection; pageCount: number; resolve(decision: PreviewDecision): void }
   | { kind: "properties" };
 
 const isEditable = (target: EventTarget | null) =>
@@ -221,7 +222,17 @@ export function DocumentView(props: DocumentViewProps) {
           title: file?.name ?? "OpenPDF",
           pageCount: doc.numPages,
           currentPage: controller.getState().page,
-        }, () => controller.getBytes(), abort.signal, () => setModal({ kind: "nativePrint", abort }));
+        }, () => controller.getBytes(), abort.signal, (selection) =>
+          new Promise((resolve) => setModal({
+            kind: "printPreview",
+            selection,
+            pageCount: doc.numPages,
+            resolve(decision) {
+              setModal(null);
+              resolve(decision);
+            },
+          })),
+        () => setModal({ kind: "nativePrint", abort }));
         return;
       }
       controller.commitEdits();
@@ -242,7 +253,10 @@ export function DocumentView(props: DocumentViewProps) {
         showError(t("print"), t("errorPrint"));
       }
     } finally {
-      setModal((current) => (current?.kind === "print" || current?.kind === "nativePrint" ? null : current));
+      setModal((current) => {
+        if (current?.kind === "print" || current?.kind === "nativePrint" || current?.kind === "printPreview") return null;
+        return current;
+      });
     }
   }), [controller, file, showError, t]);
 
@@ -491,6 +505,10 @@ export function DocumentView(props: DocumentViewProps) {
         )}
         {modal?.kind === "nativePrint" && (
           <ProgressDialog message={t("printingSelectedPages")} onCancel={() => modal.abort.abort()} />
+        )}
+        {modal?.kind === "printPreview" && (
+          <PrintPreviewDialog key={modal.selection.id} selection={modal.selection}
+            pageCount={modal.pageCount} onDecision={modal.resolve} />
         )}
         {modal?.kind === "properties" && controller && file && (
           <PropertiesDialog controller={controller} fileName={file.name} filePath={file.path} onClose={() => setModal(null)} />

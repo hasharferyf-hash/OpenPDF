@@ -210,6 +210,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             read_pdf, write_pdf, startup_files, take_pending_open_files,
             native_print::choose_native_print,
+            native_print::prepare_native_print,
+            native_print::preview_native_print,
+            native_print::change_native_print_settings,
             native_print::submit_native_print,
             native_print::cancel_native_print
         ]);
