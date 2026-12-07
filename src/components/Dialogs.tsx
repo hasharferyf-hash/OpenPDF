@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n, type Language, type Translate } from "../i18n";
 import { readDocumentInfo, type DocumentInfo } from "../services/pdf/documentInfo";
+import { previewNativePage, type NativePrintSelection, type PreviewDecision } from "../services/pdf/nativePrint";
+import { formatPrintRanges, pageAtPrintIndex, parsePrintRanges, printPageCount } from "../services/pdf/printRanges";
 import type { ViewerController } from "../services/pdf/viewerController";
 
-function Dialog(props: { title: string; onClose(): void; children: ReactNode; actions: ReactNode }) {
+function Dialog(props: { title: string; onClose(): void; children: ReactNode; actions: ReactNode; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -17,7 +19,7 @@ function Dialog(props: { title: string; onClose(): void; children: ReactNode; ac
   return (
     <dialog
       ref={ref}
-      className="dialog"
+      className={props.className ? `dialog ${props.className}` : "dialog"}
       onCancel={(event) => {
         event.preventDefault();
         props.onClose();
@@ -27,6 +29,103 @@ function Dialog(props: { title: string; onClose(): void; children: ReactNode; ac
       <div className="dialog-body">{props.children}</div>
       <div className="dialog-actions">{props.actions}</div>
     </dialog>
+  );
+}
+
+export function PrintPreviewDialog(props: {
+  selection: NativePrintSelection;
+  pageCount: number;
+  onDecision(decision: PreviewDecision): void;
+}) {
+  const { t } = useI18n();
+  const { id, paperWidthMm, paperHeightMm } = props.selection;
+  const [input, setInput] = useState(() => formatPrintRanges(props.selection.ranges));
+  const [index, setIndex] = useState(0);
+  const [preview, setPreview] = useState<{ page: number; url: string | null; loaded?: boolean }>();
+  const ranges = parsePrintRanges(input, props.pageCount);
+  const count = ranges ? printPageCount(ranges) : 0;
+  const page = ranges ? pageAtPrintIndex(ranges, index) : undefined;
+  const current = preview?.page === page ? preview : undefined;
+
+  useEffect(() => {
+    if (page === undefined) return;
+    let disposed = false;
+    let url: string | undefined;
+    setPreview(undefined);
+    void previewNativePage(id, page).then((buffer) => {
+      if (disposed) return;
+      url = URL.createObjectURL(new Blob([buffer], { type: "image/png" }));
+      setPreview({ page, url });
+    }).catch((error) => {
+      if (disposed) return;
+      console.error(error);
+      setPreview({ page, url: null });
+    });
+    return () => {
+      disposed = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [id, page]);
+
+  const close = () => props.onDecision({ action: "cancel" });
+  return (
+    <Dialog
+      title={t("printPreview")}
+      className="print-preview-dialog"
+      onClose={close}
+      actions={
+        <>
+          <button type="button" className="text-button" onClick={close}>{t("cancel")}</button>
+          <button type="button" className="primary-button" disabled={!ranges || !current?.loaded}
+            onClick={() => ranges && props.onDecision({ action: "print", ranges })}>
+            {t("print")}
+          </button>
+        </>
+      }
+    >
+      <div className="print-preview-layout">
+        <div className="print-preview-sheet" aria-live="polite">
+          {current?.url ? (
+            <img
+              key={current.url}
+              src={current.url}
+              alt={t("printPreviewPage", { page: current.page, count: props.pageCount })}
+              onLoad={() => setPreview((latest) => latest?.url === current.url ? { ...latest, loaded: true } : latest)}
+              onError={() => setPreview((latest) => latest?.url === current.url ? { page: current.page, url: null } : latest)}
+            />
+          ) : (
+            <p>{!ranges ? t("invalidPrintRange") : current ? t("printPreviewFailed") : t("printPreviewLoading")}</p>
+          )}
+        </div>
+        <div className="print-preview-controls">
+          <label htmlFor={`print-range-${id}`}>{t("printRanges")}</label>
+          <input
+            id={`print-range-${id}`}
+            className="dialog-input"
+            dir="ltr"
+            maxLength={1024}
+            aria-invalid={!ranges}
+            value={input}
+            placeholder="1-3, 5"
+            onChange={(event) => { setInput(event.target.value); setIndex(0); }}
+          />
+          <p><strong>{t("printPaper")}</strong> <bdi>{formatPaperSize(paperWidthMm, paperHeightMm, t)}</bdi></p>
+          <button type="button" className="text-button"
+            onClick={() => props.onDecision({ action: "settings", ranges: ranges ?? props.selection.ranges })}>
+            {t("printPaperSettings")}
+          </button>
+          {page !== undefined && (
+            <div className="print-preview-navigation">
+              <button type="button" className="text-button" disabled={index === 0}
+                onClick={() => setIndex(index - 1)}>{t("previousPage")}</button>
+              <button type="button" className="text-button" disabled={index + 1 >= count}
+                onClick={() => setIndex(index + 1)}>{t("nextPage")}</button>
+              <span>{t("printPreviewPage", { page, count: props.pageCount })}</span>
+            </div>
+          )}
+        </div>
+      </div>
+    </Dialog>
   );
 }
 
@@ -153,8 +252,10 @@ const PAPER_SIZES: [string, number, number][] = [
 
 function formatPageSize(size: { width: number; height: number }, t: Translate) {
   const mm = (points: number) => (points / 72) * 25.4;
-  const width = mm(size.width);
-  const height = mm(size.height);
+  return formatPaperSize(mm(size.width), mm(size.height), t);
+}
+
+function formatPaperSize(width: number, height: number, t: Translate) {
   const short = Math.min(width, height);
   const long = Math.max(width, height);
   const paper = PAPER_SIZES.find(([, w, h]) => Math.abs(w - short) < 2 && Math.abs(h - long) < 2);

@@ -14,6 +14,7 @@ OpenPDF is a desktop application built with Tauri 2, React, TypeScript, and Mozi
 - Draw/ink, highlight, and add free text to pages; undo/redo; save annotations into the PDF.
 - Light and dark themes, or automatic (follows Windows).
 - Save a copy (Ctrl+S) and print (Ctrl+P).
+- On Windows, choose the printer, paper size, and orientation in the system dialog, then preview and adjust the page ranges before printing.
 - Two-page view, show/hide annotations, presentation mode (F5), and document properties.
 - Password-protected PDF loading.
 - Open a PDF through the file picker, drag-and-drop, or a file path passed at application startup.
@@ -69,6 +70,7 @@ Install Node.js 22, Rust stable with the MSVC toolchain, Microsoft C++ Build Too
 
 ```sh
 npm install
+pwsh -File scripts/prepare-pdfium.ps1
 npm run tauri dev
 ```
 

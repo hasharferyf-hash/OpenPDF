@@ -13,8 +13,8 @@
     "test": "node --experimental-vm-modules --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.0.0",
-    "@tauri-apps/plugin-dialog": "^2.8.4",
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-dialog": "2.9.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.0.0",

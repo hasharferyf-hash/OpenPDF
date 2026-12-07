@@ -52,6 +52,11 @@ Use disposable test PDFs: a small text PDF, a multi-page PDF, a large/scanned PD
 - [ ] Add an annotation, save, close, and reopen the PDF; verify the annotation persists.
 - [ ] Cancel Save As; verify the document remains marked as modified.
 - [ ] Print a multi-page PDF and verify page count/order.
+- [ ] Press Ctrl+P on a 200-page PDF and cancel the Windows dialog. Verify the preview stays closed and the printer queue is unchanged.
+- [ ] Reopen the dialog and select Microsoft Print to PDF. In the OpenPDF preview, enter `15, 190` and move between those pages. Use the printer settings button to change the paper size and orientation. Verify the range is retained and the preview shows the updated sheet size and shape.
+- [ ] Open printer settings again and cancel them. Verify the preview returns with the previously selected printer, paper, orientation, and page range.
+- [ ] Confirm printing in the preview. Verify the output PDF contains only pages 15 and 190, in that order, with the selected size and orientation and the same content placement as the preview. Repeat and cancel the preview to verify no second job is queued.
+- [ ] Repeat with an unsaved Ink, Highlight, and FreeText annotation on the selected pages. Verify the output includes the annotations while the original tab still shows unsaved changes. Check portrait and landscape pages, Current Page, and cancelling the Windows output-file prompt.
 - [ ] Cancel an in-progress print preparation if possible; verify the app remains responsive.
 - [ ] Exit with multiple modified tabs; verify each modified document is handled before shutdown.
 
