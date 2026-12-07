@@ -56,7 +56,7 @@ OpenPDF declares a PDF file association in its installer configuration. Windows 
 
 ## Download
 
-Open the latest successful CI run under the repository's Actions tab and download one of the artifacts described above (`OpenPDF-setup-with-WebView2`, `OpenPDF-setup`, or `OpenPDF-portable`). CI artifacts are development builds, not signed or release-certified installers.
+Download the Windows installer or portable ZIP from the [latest release](https://github.com/hasharferyf-hash/OpenPDF/releases/latest). Choose the installer with WebView2 for offline setup on a computer without the runtime. OpenPDF's installers are unsigned.
 
 ## Technology
 
